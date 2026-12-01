@@ -122,6 +122,7 @@ h3, h4, h5, h6 {
   background: hsl(var(--muted-foreground) / 0.55);
 }
 
+@layer components {
 /* ===== DOUBLE-BEZEL MACHINED HARDWARE CARDS ===== */
 .bezel-outer {
   position: relative;
@@ -461,6 +462,7 @@ h3, h4, h5, h6 {
   font-size: 0.85rem;
   width: 100%;
   caret-color: hsl(var(--accent));
+}
 }
 
 /* ===== REDUCED MOTION & PRINT ===== */

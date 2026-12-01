@@ -6,10 +6,11 @@ test.describe("Portfolio E2E Tests", () => {
     await page.waitForTimeout(450);
   });
 
-  test("should load the hero with WebGL shader and primary CTAs", async ({
+  test("should load the hero with single main landmark, WebGL shader, and primary CTAs", async ({
     page,
   }) => {
     await expect(page).toHaveTitle(/Anish Sharma/);
+    await expect(page.locator("main")).toHaveCount(1);
     await expect(page.locator("h1")).toContainText("Anish Sharma");
     await expect(page.locator(".status-dot")).toContainText(
       "Software Developer @ HLTHTek Optimus"
@@ -37,7 +38,7 @@ test.describe("Portfolio E2E Tests", () => {
     await expect(page.locator("#projects")).toBeInViewport();
   });
 
-  test("should default to dark mode and toggle light mode", async ({
+  test("should default to dark mode, toggle light mode, and persist across reload", async ({
     page,
   }) => {
     await page.evaluate(() => localStorage.removeItem("theme"));
@@ -47,9 +48,20 @@ test.describe("Portfolio E2E Tests", () => {
     const themeToggle = page.locator('button[aria-label="Toggle theme"]').first();
     await expect(themeToggle).toBeVisible();
     await expect(page.locator("html")).not.toHaveClass(/light/);
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
+      "content",
+      "#050608"
+    );
 
     await themeToggle.click();
     await page.waitForTimeout(150);
+    await expect(page.locator("html")).toHaveClass(/light/);
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
+      "content",
+      "#f7f6f2"
+    );
+
+    await page.reload();
     await expect(page.locator("html")).toHaveClass(/light/);
 
     await themeToggle.click();
@@ -57,14 +69,21 @@ test.describe("Portfolio E2E Tests", () => {
     await expect(page.locator("html")).not.toHaveClass(/light/);
   });
 
-  test("should open Cmd+K Spotlight and run Zsh Shell commands", async ({
+  test("should open Cmd+K Spotlight, enforce accessible tabs, and run Zsh Shell commands", async ({
     page,
   }) => {
-    await page.getByRole("button", { name: /Open Shell/i }).click();
-    await expect(page.getByRole("dialog")).toBeVisible();
+    const shellBtn = page.getByRole("button", { name: /Open Shell/i });
+    await shellBtn.click();
+
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("tab", { name: "Zsh Shell" })).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
 
     const terminalInput = page.locator(".terminal-input");
-    await expect(terminalInput).toBeVisible();
+    await expect(terminalInput).toHaveAttribute("aria-label", /.+/);
 
     await terminalInput.fill("help");
     await terminalInput.press("Enter");
@@ -88,7 +107,16 @@ test.describe("Portfolio E2E Tests", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 
-  test("should display and filter all 8 projects and open HTLIFE case study", async ({
+  test("should display all 4 experience roles openly", async ({ page }) => {
+    const exp = page.locator("#experience");
+    await exp.scrollIntoViewIfNeeded();
+    await expect(exp.getByRole("heading", { name: "Software Developer", exact: true })).toBeVisible();
+    await expect(exp.getByRole("heading", { name: "Software Developer Intern" })).toBeVisible();
+    await expect(exp.getByRole("heading", { name: "Process Associate" })).toBeVisible();
+    await expect(exp.getByRole("heading", { name: "Junior Researcher (Intern)" })).toBeVisible();
+  });
+
+  test("should display and filter all 6 curated projects and open HTLIFE case study", async ({
     page,
   }) => {
     const projects = page.locator("#projects");
@@ -96,21 +124,28 @@ test.describe("Portfolio E2E Tests", () => {
 
     await expect(projects.getByRole("heading", { name: /HTLIFE/i })).toBeVisible();
     await expect(projects.getByRole("heading", { name: /Sochi/i })).toBeVisible();
-    await expect(
-      projects.locator('a[href="https://sochi.pompano-catla.ts.net/"]')
-    ).toBeVisible();
     await expect(projects.getByRole("heading", { name: "CodeRAG" })).toBeVisible();
     await expect(projects.getByRole("heading", { name: "CareerFlow" })).toBeVisible();
+    await expect(
+      projects.locator('a[href="https://job-tracker-gamma-liard.vercel.app"]')
+    ).toBeVisible();
     await expect(projects.getByRole("heading", { name: "Nebula Player" })).toBeVisible();
     await expect(projects.getByRole("heading", { name: "PCOSVision" })).toBeVisible();
 
-    await expect(page.locator(".project-card")).toHaveCount(8);
+    await expect(page.locator(".project-card")).toHaveCount(6);
+
+    await projects.getByRole("button", { name: /Shuffle Deck/i }).click();
+    await expect(projects.getByText(/Playable Deck \/\/ 2 of 3/i)).toBeVisible();
 
     await projects.getByRole("button", { name: /Case Study/i }).click();
     await expect(page.getByRole("dialog", { name: /HTLIFE/i })).toBeVisible();
     await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog", { name: /HTLIFE/i })).toHaveCount(0);
 
-    await projects.getByRole("button", { name: "Healthcare & AI" }).click();
+    await projects.getByRole("button", { name: "AI & Healthcare" }).click();
+    await expect(page.locator(".project-card")).toHaveCount(3);
+
+    await projects.getByRole("button", { name: "Web & Apps" }).click();
     await expect(page.locator(".project-card")).toHaveCount(3);
   });
 
@@ -125,7 +160,7 @@ test.describe("Portfolio E2E Tests", () => {
     await expect(skills.getByText(/Claude Code/i)).toBeVisible();
   });
 
-  test("should have zero horizontal overflow on desktop and mobile", async ({
+  test("should have zero horizontal overflow on desktop, tablet, and mobile and close mobile menu on Escape", async ({
     page,
   }) => {
     const desktopOverflow = await page.evaluate(
@@ -135,6 +170,15 @@ test.describe("Portfolio E2E Tests", () => {
     );
     expect(desktopOverflow).toBe(0);
 
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await page.waitForTimeout(200);
+    const tabletOverflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth
+    );
+    expect(tabletOverflow).toBe(0);
+
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(250);
     const mobileOverflow = await page.evaluate(
@@ -143,5 +187,10 @@ test.describe("Portfolio E2E Tests", () => {
         document.documentElement.clientWidth
     );
     expect(mobileOverflow).toBe(0);
+
+    await page.getByRole("button", { name: "Toggle mobile menu" }).click();
+    await expect(page.getByRole("link", { name: "Open Resume" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("link", { name: "Open Resume" })).toHaveCount(0);
   });
 });
