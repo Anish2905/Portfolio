@@ -1,151 +1,147 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from "@playwright/test";
 
-test.describe('Portfolio E2E Tests', () => {
-    test.beforeEach(async ({ page }) => {
-        await page.goto('/');
-        // Wait for animations to complete
-        await page.waitForTimeout(500);
-    });
+test.describe("Portfolio E2E Tests", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/");
+    await page.waitForTimeout(450);
+  });
 
-    test('should load the homepage with hero section', async ({ page }) => {
-        // Check page title
-        await expect(page).toHaveTitle(/Anish Sharma/);
+  test("should load the hero with WebGL shader and primary CTAs", async ({
+    page,
+  }) => {
+    await expect(page).toHaveTitle(/Anish Sharma/);
+    await expect(page.locator("h1")).toContainText("Anish Sharma");
+    await expect(page.locator(".status-dot")).toContainText(
+      "Software Developer @ HLTHTek Optimus"
+    );
+    await expect(page.locator("canvas")).toBeVisible();
+    await expect(page.locator('a[href="#projects"]').first()).toBeVisible();
+    await expect(page.locator('a[href="#contact"]').first()).toBeVisible();
+  });
 
-        // Check hero content is visible
-        await expect(page.locator('h1')).toContainText('Anish Sharma');
+  test("should navigate across sections cleanly", async ({ page }) => {
+    await page.locator('nav a[href="#ai-workflow"]').click();
+    await page.waitForTimeout(300);
+    await expect(page.locator("#ai-workflow")).toBeInViewport();
 
-        // Check status badge
-        await expect(page.locator('.status-dot')).toContainText('DevOps Engineer');
+    await page.locator('nav a[href="#skills"]').click();
+    await page.waitForTimeout(300);
+    await expect(page.locator("#skills")).toBeInViewport();
 
-        // Check main CTA buttons exist
-        await expect(page.locator('a[href="#projects"]').first()).toBeVisible();
-        await expect(page.locator('a[href="#contact"]').first()).toBeVisible();
-    });
+    await page.locator('nav a[href="#experience"]').click();
+    await page.waitForTimeout(300);
+    await expect(page.locator("#experience")).toBeInViewport();
 
-    test('should have working navigation links', async ({ page }) => {
-        // Check Skills section
-        await page.click('a[href="#skills"]');
-        await page.waitForTimeout(300);
-        await expect(page.locator('#skills')).toBeInViewport();
+    await page.locator('nav a[href="#projects"]').click();
+    await page.waitForTimeout(300);
+    await expect(page.locator("#projects")).toBeInViewport();
+  });
 
-        // Check Projects section
-        await page.click('a[href="#projects"]');
-        await page.waitForTimeout(300);
-        await expect(page.locator('#projects')).toBeInViewport();
+  test("should default to dark mode and toggle light mode", async ({
+    page,
+  }) => {
+    await page.evaluate(() => localStorage.removeItem("theme"));
+    await page.reload();
+    await page.waitForTimeout(300);
 
-        // Check Contact section
-        await page.click('a[href="#contact"]');
-        await page.waitForTimeout(300);
-        await expect(page.locator('#contact')).toBeInViewport();
-    });
+    const themeToggle = page.locator('button[aria-label="Toggle theme"]').first();
+    await expect(themeToggle).toBeVisible();
+    await expect(page.locator("html")).not.toHaveClass(/light/);
 
-    test('should toggle theme between dark and light mode', async ({ page }) => {
-        // Emulate dark mode preference and clear localStorage
-        await page.emulateMedia({ colorScheme: 'dark' });
-        await page.evaluate(() => localStorage.removeItem('theme'));
-        await page.reload();
-        await page.waitForTimeout(500);
+    await themeToggle.click();
+    await page.waitForTimeout(150);
+    await expect(page.locator("html")).toHaveClass(/light/);
 
-        const themeToggle = page.locator('button[aria-label="Toggle theme"]');
-        await expect(themeToggle).toBeVisible();
+    await themeToggle.click();
+    await page.waitForTimeout(150);
+    await expect(page.locator("html")).not.toHaveClass(/light/);
+  });
 
-        // Initially should be dark mode (no .light class)
-        await expect(page.locator('html')).not.toHaveClass(/light/);
+  test("should open Cmd+K Spotlight and run Zsh Shell commands", async ({
+    page,
+  }) => {
+    await page.getByRole("button", { name: /Open Shell/i }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
 
-        // Click to toggle to light mode
-        await themeToggle.click();
-        await page.waitForTimeout(200);
-        await expect(page.locator('html')).toHaveClass(/light/);
+    const terminalInput = page.locator(".terminal-input");
+    await expect(terminalInput).toBeVisible();
 
-        // Click to toggle back to dark mode
-        await themeToggle.click();
-        await page.waitForTimeout(200);
-        await expect(page.locator('html')).not.toHaveClass(/light/);
-    });
+    await terminalInput.fill("help");
+    await terminalInput.press("Enter");
+    await expect(page.locator(".terminal-output").last()).toContainText(
+      "AVAILABLE COMMANDS"
+    );
 
-    test('should have interactive terminal', async ({ page }) => {
-        // Scroll to terminal section
-        await page.click('a[href="#contact"]');
-        await page.waitForTimeout(500);
+    await terminalInput.fill("ai");
+    await terminalInput.press("Enter");
+    await expect(page.locator(".terminal-output").last()).toContainText(
+      "AI-NATIVE ENGINEERING STACK"
+    );
 
-        // Find and interact with terminal input
-        const terminalInput = page.locator('.terminal-input');
-        await expect(terminalInput).toBeVisible();
+    await terminalInput.fill("whoami");
+    await terminalInput.press("Enter");
+    await expect(page.locator(".terminal-output").last()).toContainText(
+      "ANISH SHARMA"
+    );
 
-        // Type 'help' command
-        await terminalInput.fill('help');
-        await terminalInput.press('Enter');
-        await page.waitForTimeout(100);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
 
-        // Check output contains expected text
-        await expect(page.locator('.terminal-output').last()).toContainText('AVAILABLE COMMANDS');
+  test("should display and filter all 8 projects and open HTLIFE case study", async ({
+    page,
+  }) => {
+    const projects = page.locator("#projects");
+    await projects.scrollIntoViewIfNeeded();
 
-        // Type 'whoami' command
-        await terminalInput.fill('whoami');
-        await terminalInput.press('Enter');
-        await page.waitForTimeout(100);
+    await expect(projects.getByRole("heading", { name: /HTLIFE/i })).toBeVisible();
+    await expect(projects.getByRole("heading", { name: /Sochi/i })).toBeVisible();
+    await expect(
+      projects.locator('a[href="https://sochi.pompano-catla.ts.net/"]')
+    ).toBeVisible();
+    await expect(projects.getByRole("heading", { name: "CodeRAG" })).toBeVisible();
+    await expect(projects.getByRole("heading", { name: "CareerFlow" })).toBeVisible();
+    await expect(projects.getByRole("heading", { name: "Nebula Player" })).toBeVisible();
+    await expect(projects.getByRole("heading", { name: "PCOSVision" })).toBeVisible();
 
-        // Check output contains profile info
-        await expect(page.locator('.terminal-output').last()).toContainText('ANISH SHARMA');
-    });
+    await expect(page.locator(".project-card")).toHaveCount(8);
 
-    test('should display all projects', async ({ page }) => {
-        await page.click('a[href="#projects"]');
-        await page.waitForTimeout(500);
+    await projects.getByRole("button", { name: /Case Study/i }).click();
+    await expect(page.getByRole("dialog", { name: /HTLIFE/i })).toBeVisible();
+    await page.keyboard.press("Escape");
 
-        // Check featured projects are visible
-        await expect(page.getByText('CodeRAG')).toBeVisible();
-        await expect(page.getByText('CareerFlow')).toBeVisible();
-        await expect(page.getByText('Nebula Player')).toBeVisible();
-        await expect(page.getByText('PCOSVision')).toBeVisible();
+    await projects.getByRole("button", { name: "Healthcare & AI" }).click();
+    await expect(page.locator(".project-card")).toHaveCount(3);
+  });
 
-        // Check project cards have links
-        const projectCards = page.locator('.project-card');
-        await expect(projectCards).toHaveCount(6);
-    });
+  test("should display all production stack layers", async ({ page }) => {
+    const skills = page.locator("#skills");
+    await skills.scrollIntoViewIfNeeded();
+    await expect(skills.getByRole("heading", { name: /Frontend/i })).toBeVisible();
+    await expect(skills.getByRole("heading", { name: /Backend/i })).toBeVisible();
+    await expect(skills.getByRole("heading", { name: /Databases/i })).toBeVisible();
+    await expect(skills.getByRole("heading", { name: /DevSecOps/i })).toBeVisible();
+    await expect(skills.getByRole("heading", { name: /Mobile & QA/i })).toBeVisible();
+    await expect(skills.getByText(/Claude Code/i)).toBeVisible();
+  });
 
-    test('should display all skills categories', async ({ page }) => {
-        await page.click('a[href="#skills"]');
-        await page.waitForTimeout(500);
+  test("should have zero horizontal overflow on desktop and mobile", async ({
+    page,
+  }) => {
+    const desktopOverflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth
+    );
+    expect(desktopOverflow).toBe(0);
 
-        // Check skill categories exist (case insensitive search in text)
-        const skillsSection = page.locator('#skills');
-        await expect(skillsSection.getByText(/infrastructure/i)).toBeVisible();
-        await expect(skillsSection.getByText(/automation/i)).toBeVisible();
-        await expect(skillsSection.getByText(/platforms/i)).toBeVisible();
-        await expect(skillsSection.getByText(/monitoring/i)).toBeVisible();
-    });
-
-    test('should have working social links', async ({ page }) => {
-        // Check social icons in hero section
-        const socialLinks = page.locator('.social-icon');
-        await expect(socialLinks).toHaveCount(4);
-
-        // Check GitHub link has correct href
-        const githubLink = page.locator('a[aria-label="GitHub"]');
-        await expect(githubLink).toHaveAttribute('href', 'https://github.com/Anish2905');
-        await expect(githubLink).toHaveAttribute('target', '_blank');
-    });
-
-    test('should have resume button in navbar', async ({ page }) => {
-        // Find the resume link by its text content and position in navbar
-        const resumeLink = page.locator('nav a[target="_blank"]').filter({ hasText: 'Resume' });
-        await expect(resumeLink).toBeVisible();
-        await expect(resumeLink).toHaveAttribute('target', '_blank');
-    });
-
-    test('should be responsive on mobile', async ({ page }) => {
-        // Set mobile viewport
-        await page.setViewportSize({ width: 375, height: 667 });
-        await page.waitForTimeout(300);
-
-        // Hero should still be visible
-        await expect(page.locator('h1')).toContainText('Anish Sharma');
-
-        // Bento cards should be visible on mobile
-        await expect(page.locator('.bento-card').first()).toBeVisible();
-
-        // Theme toggle should still be visible
-        await expect(page.locator('button[aria-label="Toggle theme"]')).toBeVisible();
-    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(250);
+    const mobileOverflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth
+    );
+    expect(mobileOverflow).toBe(0);
+  });
 });

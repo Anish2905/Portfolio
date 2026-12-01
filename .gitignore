@@ -1,9 +1,10 @@
 # Dependencies
 node_modules
 
-# Next.js build
+# Next.js & TypeScript build
 .next
 out
+tsconfig.tsbuildinfo
 
 # Environment
 .env*
@@ -21,3 +22,8 @@ out
 
 # Debug logs
 *.log
+
+# Local personal assets & scratch drafts
+llll/
+resume.md
+linkedin-profile.md

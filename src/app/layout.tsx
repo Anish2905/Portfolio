@@ -1,43 +1,51 @@
 import type { Metadata } from "next";
-import { Space_Grotesk, Inter, JetBrains_Mono } from "next/font/google";
+import { Instrument_Serif, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
-import SpotlightCursor from "@/components/ui/SpotlightCursor";
+import CommandPalette from "@/components/ui/CommandPalette";
+import MotionProvider from "@/components/ui/MotionProvider";
+import ShaderCanvas from "@/components/ui/ShaderCanvas";
 
-const spaceGrotesk = Space_Grotesk({
-  variable: "--font-heading",
+const instrumentSerif = Instrument_Serif({
+  variable: "--font-display-serif",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: "400",
+  style: ["normal", "italic"],
 });
 
-const inter = Inter({
-  variable: "--font-sans",
+const plusJakarta = Plus_Jakarta_Sans({
+  variable: "--font-body-sans",
   subsets: ["latin"],
 });
 
 const jetbrainsMono = JetBrains_Mono({
-  variable: "--font-mono",
+  variable: "--font-code-mono",
   subsets: ["latin"],
 });
 
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  "https://portfolio-anish2905s-projects.vercel.app";
+
 export const metadata: Metadata = {
-  title: "Anish Sharma | Full Stack Web Developer",
+  metadataBase: new URL(SITE_URL),
+  title: "Anish Sharma | Full-Stack Software Engineer",
   description:
-    "Full Stack Web Developer specializing in building high-performance web systems, Django backend APIs, scalable React frontends, PostgreSQL, and AWS architectures. Currently developing at HLTHTek Optimus.",
+    "Full-Stack Software Engineer building multi-tenant Hospital EMR, analytics, and patient companion systems with React.js, Python/Django, PostgreSQL, Flutter, and Docker at HLTHTek Optimus.",
   keywords: [
     "Anish Sharma",
-    "Full Stack Web Developer",
+    "Full-Stack Software Engineer",
     "React.js",
     "JavaScript",
     "Python",
     "Django",
-    "AWS",
+    "Django REST Framework",
     "PostgreSQL",
-    "REST APIs",
+    "Flutter",
+    "Flask",
+    "Docker",
     "CI/CD",
-    "Postman",
-    "Software Developer",
     "Kolkata",
   ],
   authors: [{ name: "Anish Sharma", url: "https://github.com/Anish2905" }],
@@ -45,16 +53,16 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_US",
-    title: "Anish Sharma | Full Stack Web Developer",
+    title: "Anish Sharma | Full-Stack Software Engineer",
     description:
-      "Full Stack Web Developer specializing in React, Django, PostgreSQL, and AWS. Check out my projects and get in touch!",
+      "Full-Stack Software Engineer specializing in React, Django, PostgreSQL, Flutter, and Dockerized CI/CD.",
     siteName: "Anish Sharma Portfolio",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Anish Sharma | Full Stack Web Developer",
+    title: "Anish Sharma | Full-Stack Software Engineer",
     description:
-      "Full Stack Web Developer specializing in React, Django, PostgreSQL, and AWS.",
+      "Full-Stack Software Engineer specializing in React, Django, PostgreSQL, Flutter, and Docker.",
     creator: "@anish_log",
   },
   robots: {
@@ -62,6 +70,8 @@ export const metadata: Metadata = {
     follow: true,
   },
 };
+
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('theme');var l=t==='light';document.documentElement.classList.toggle('light',l);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',l?'#f7f6f2':'#050608');}catch(e){}})();`;
 
 export default function RootLayout({
   children,
@@ -72,16 +82,37 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <head>
         <link rel="icon" href="/favicon.ico" sizes="any" />
-        <meta name="theme-color" content="#030014" />
+        <meta name="theme-color" content="#050608" />
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body
-        className={`${spaceGrotesk.variable} ${inter.variable} ${jetbrainsMono.variable} antialiased`}
+        className={`${instrumentSerif.variable} ${plusJakarta.variable} ${jetbrainsMono.variable} relative antialiased`}
         suppressHydrationWarning
       >
-        <SpotlightCursor />
-        <Navbar />
-        <main>{children}</main>
-        <Footer />
+        <MotionProvider>
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:border focus:border-accent focus:bg-card focus:px-4 focus:py-2 focus:font-mono focus:text-xs focus:font-semibold focus:text-foreground"
+          >
+            Skip to content
+          </a>
+          {/* Full-page fixed WebGL Iridescent Silk shader backdrop with ambient CSS fallback */}
+          <div
+            className="pointer-events-none fixed inset-0 z-0"
+            style={{
+              background:
+                "radial-gradient(circle at 80% 25%, hsl(var(--accent) / 0.14), transparent 52%)",
+            }}
+          >
+            <ShaderCanvas />
+          </div>
+          <Navbar />
+          <CommandPalette />
+          <main id="main-content" className="relative z-10">
+            {children}
+          </main>
+          <Footer />
+        </MotionProvider>
       </body>
     </html>
   );

@@ -1,71 +1,139 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { useState } from "react";
+import { motion } from "framer-motion";
 import { SITE_CONFIG } from "@/lib/constants";
+
+const ArrowRightIcon = () => (
+  <svg
+    className="h-4 w-4"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+    viewBox="0 0 24 24"
+    aria-hidden="true"
+  >
+    <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14m-6-6 6 6-6 6" />
+  </svg>
+);
+
+const CHANNELS = [
+  {
+    label: "Direct Email",
+    value: SITE_CONFIG.email,
+    href: `mailto:${SITE_CONFIG.email}`,
+    external: false,
+  },
+  {
+    label: "GitHub",
+    value: "github.com/Anish2905",
+    href: SITE_CONFIG.github,
+    external: true,
+  },
+  {
+    label: "LinkedIn",
+    value: "in/anishsharma-tech",
+    href: SITE_CONFIG.linkedin,
+    external: true,
+  },
+  {
+    label: "Resume Document",
+    value: "Open Google Doc",
+    href: SITE_CONFIG.resume,
+    external: true,
+  },
+] as const;
 
 export default function Contact() {
   const [copied, setCopied] = useState(false);
 
   const handleCopyEmail = () => {
-    navigator.clipboard.writeText(SITE_CONFIG.email);
+    navigator.clipboard?.writeText(SITE_CONFIG.email);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
   return (
-    <section id="contact" className="py-24 relative overflow-hidden">
-      <div className="max-w-4xl mx-auto px-6 relative z-10">
-        
-        {/* Contact Glass Bento Card */}
+    <section id="contact" className="relative overflow-hidden py-24">
+      <div className="mx-auto max-w-6xl px-6">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-          className="bento-card py-16 px-8 md:px-16 text-center border border-border bg-card shadow-sm"
+          transition={{ duration: 0.55, ease: [0.32, 0.72, 0, 1] }}
         >
-          <span className="section-label">Connect</span>
-          
-          <h2 className="text-3xl md:text-4xl font-bold tracking-tight font-heading mt-4 mb-6 leading-tight text-foreground">
-            Let&apos;s Build Something Together
-          </h2>
-          
-          <p className="text-muted-foreground text-sm sm:text-base max-w-md mx-auto mb-10 leading-relaxed">
-            I am currently a Software Developer at HLTHTek Optimus, but always excited to connect, share ideas, collaborate on open-source, or discuss new opportunities.
-          </p>
+          <div className="arch-canvas specular-surface relative p-7 sm:p-11">
+            <span aria-hidden="true" className="pointer-events-none absolute left-4 top-3 font-mono text-xs text-muted-foreground/40">+</span>
+            <span aria-hidden="true" className="pointer-events-none absolute right-4 top-3 font-mono text-xs text-muted-foreground/40">+</span>
 
-          {/* Email Copy Card Option */}
-          <div className="flex flex-col sm:flex-row gap-3.5 justify-center items-center">
-            <motion.a
-              href={`mailto:${SITE_CONFIG.email}`}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              className="btn-primary"
-            >
-              <span>Say Hello</span>
-              <svg className="w-4 h-4 text-current" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-              </svg>
-            </motion.a>
+            <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
+              <div className="lg:col-span-7">
+                <span className="section-label">{"05 // Connect"}</span>
 
-            <motion.button
-              onClick={handleCopyEmail}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              className="btn-outline flex items-center gap-2"
-            >
-              <span>{copied ? "Email Copied!" : "Copy Email"}</span>
-              {copied ? (
-                <svg className="w-4 h-4 text-emerald-500 animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                </svg>
-              ) : (
-                <svg className="w-4 h-4 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
-                </svg>
-              )}
-            </motion.button>
+                <h2 className="mt-2 font-heading text-4xl font-normal tracking-[-0.02em] text-foreground md:text-5xl">
+                  Let&apos;s Build Something <em>Reliable.</em>
+                </h2>
+
+                <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+                  Full-Stack Software Engineer shipping production Hospital EMR workflows and full-stack web systems — open to engineering conversations and impactful product teams.
+                </p>
+
+                <div className="mt-8 flex flex-wrap items-center gap-3.5">
+                  <a href={`mailto:${SITE_CONFIG.email}`} className="btn-machined min-h-[44px]">
+                    <span>Say Hello</span>
+                    <span className="btn-machined-orb">
+                      <svg
+                        className="h-3.5 w-3.5"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={2.2}
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M3 8l7.89 5.26a2 2 0 0 0 2.22 0L21 8M5 19h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2z"
+                        />
+                      </svg>
+                    </span>
+                  </a>
+
+                  <button
+                    type="button"
+                    onClick={handleCopyEmail}
+                    aria-live="polite"
+                    className="btn-outline min-h-[44px]"
+                  >
+                    <span>{copied ? "Email Copied!" : "Copy Email"}</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="divide-y divide-border border-t border-border lg:col-span-5 lg:border-t-0 lg:border-l lg:pl-8">
+                {CHANNELS.map((ch) => (
+                  <a
+                    key={ch.label}
+                    href={ch.href}
+                    target={ch.external ? "_blank" : undefined}
+                    rel={ch.external ? "noopener noreferrer" : undefined}
+                    className="group flex min-h-[44px] items-center justify-between gap-3 py-4 transition-colors first:pt-2 last:pb-2"
+                  >
+                    <div className="min-w-0">
+                      <span className="block font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                        {ch.label}
+                      </span>
+                      <span className="mt-0.5 block truncate text-sm font-medium text-foreground transition-colors group-hover:text-accent">
+                        {ch.value}
+                      </span>
+                    </div>
+                    <span className="text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-accent">
+                      <ArrowRightIcon />
+                    </span>
+                  </a>
+                ))}
+              </div>
+            </div>
           </div>
         </motion.div>
       </div>
