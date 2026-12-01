@@ -124,6 +124,9 @@ test.describe("Portfolio E2E Tests", () => {
 
     await expect(projects.getByRole("heading", { name: /HTLIFE/i })).toBeVisible();
     await expect(projects.getByRole("heading", { name: /Sochi/i })).toBeVisible();
+    await expect(
+      projects.locator('a[href="https://sochi.pompano-catla.ts.net/"]')
+    ).toBeVisible();
     await expect(projects.getByRole("heading", { name: "CodeRAG" })).toBeVisible();
     await expect(projects.getByRole("heading", { name: "CareerFlow" })).toBeVisible();
     await expect(

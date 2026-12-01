@@ -258,7 +258,7 @@ export const PROJECTS_DATA: readonly ProjectItem[] = [
       "Zero-install browser Progressive Web App built for real-time social play at gatherings—featuring Truth or Dare, Never Have I Ever, and Most Likely To decks with instant offline-ready gameplay and no signup friction.",
     tags: ["PWA", "React", "Offline-First", "Mobile Web"],
     github: null,
-    external: null,
+    external: "https://sochi.pompano-catla.ts.net/",
     featured: true,
     date: "2026",
     badge: "PWA · Zero-Install Web",
