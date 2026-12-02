@@ -7,7 +7,10 @@ import {
   useMemo,
   KeyboardEvent as ReactKeyboardEvent,
 } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { SITE_CONFIG, TERMINAL_COMMANDS } from "@/lib/constants";
+import { usePrefersReducedMotion } from "@/lib/useSiteEnvironment";
+import { useLenisInstance } from "@/components/providers/SmoothScrollProvider";
 
 type PaletteTab = "commands" | "shell";
 
@@ -16,7 +19,8 @@ interface CommandAction {
   label: string;
   group: string;
   hint: string;
-  run: () => void;
+  kind: "jump" | "shell" | "theme" | "email" | "external";
+  target?: string;
 }
 
 interface ShellHistoryItem {
@@ -51,110 +55,131 @@ export default function CommandPalette() {
   const [cmdHistory, setCmdHistory] = useState<string[]>([]);
   const [historyIdx, setHistoryIdx] = useState(-1);
 
+  const backdropRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const shellRef = useRef<HTMLInputElement>(null);
   const shellBodyRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const skipFocusRestoreRef = useRef(false);
+  const pendingJumpHashRef = useRef<string | null>(null);
+  const reducedMotion = usePrefersReducedMotion();
+  const lenis = useLenisInstance();
+  const lenisRef = useRef(lenis);
+  const reducedMotionRef = useRef(reducedMotion);
 
-  const actions = useMemo<CommandAction[]>(() => {
-    const jump = (hash: string) => {
-      setOpen(false);
-      const target = document.querySelector(hash);
-      if (target) target.scrollIntoView({ behavior: "smooth" });
-    };
+  useEffect(() => {
+    lenisRef.current = lenis;
+    reducedMotionRef.current = reducedMotion;
+  }, [lenis, reducedMotion]);
 
-    return [
+  const actions = useMemo<CommandAction[]>(
+    () => [
       {
         id: "jump-ai",
         label: "Jump to AI Workflow, MCP & Graphify",
         group: "Navigate",
         hint: "#ai-workflow",
-        run: () => jump("#ai-workflow"),
+        kind: "jump",
+        target: "#ai-workflow",
       },
       {
         id: "jump-skills",
         label: "Jump to Technical Stack",
         group: "Navigate",
         hint: "#skills",
-        run: () => jump("#skills"),
+        kind: "jump",
+        target: "#skills",
       },
       {
         id: "jump-exp",
         label: "Jump to Experience & Honors",
         group: "Navigate",
         hint: "#experience",
-        run: () => jump("#experience"),
+        kind: "jump",
+        target: "#experience",
       },
       {
         id: "jump-projects",
         label: "Jump to Projects (HTLIFE, Sochi, CodeRAG)",
         group: "Navigate",
         hint: "#projects",
-        run: () => jump("#projects"),
+        kind: "jump",
+        target: "#projects",
       },
       {
         id: "jump-contact",
         label: "Jump to Contact",
         group: "Navigate",
         hint: "#contact",
-        run: () => jump("#contact"),
+        kind: "jump",
+        target: "#contact",
       },
       {
         id: "open-shell",
         label: "Open Interactive Zsh Shell Drawer",
         group: "Tools",
         hint: "whoami / exp",
-        run: () => setTab("shell"),
+        kind: "shell",
       },
       {
         id: "toggle-theme",
         label: "Toggle Dark / Light Theme",
         group: "Preferences",
         hint: "Theme",
-        run: () => {
-          const isCurrentlyLight = document.documentElement.classList.contains("light");
-          const nextLight = !isCurrentlyLight;
-          document.documentElement.classList.toggle("light", nextLight);
-          localStorage.setItem("theme", nextLight ? "light" : "dark");
-          const meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute("content", nextLight ? "#f7f6f2" : "#050608");
-          setOpen(false);
-        },
+        kind: "theme",
       },
       {
         id: "copy-email",
         label: copiedEmail ? "Email Copied to Clipboard" : `Copy Email (${SITE_CONFIG.email})`,
         group: "Actions",
         hint: "Copy",
-        run: () => {
-          navigator.clipboard?.writeText(SITE_CONFIG.email);
-          setCopiedEmail(true);
-          setTimeout(() => setCopiedEmail(false), 1800);
-        },
+        kind: "email",
       },
       {
         id: "open-resume",
         label: "Open Resume (Google Docs)",
         group: "Links",
         hint: "External",
-        run: () => {
-          window.open(SITE_CONFIG.resume, "_blank", "noopener,noreferrer");
-          setOpen(false);
-        },
+        kind: "external",
+        target: SITE_CONFIG.resume,
       },
       {
         id: "open-github",
         label: "Open GitHub Profile (Anish2905)",
         group: "Links",
         hint: "External",
-        run: () => {
-          window.open(SITE_CONFIG.github, "_blank", "noopener,noreferrer");
-          setOpen(false);
-        },
+        kind: "external",
+        target: SITE_CONFIG.github,
       },
-    ];
-  }, [copiedEmail]);
+    ],
+    [copiedEmail]
+  );
+
+  const executeAction = (act: CommandAction) => {
+    if (act.kind === "jump" && act.target) {
+      skipFocusRestoreRef.current = true;
+      pendingJumpHashRef.current = act.target;
+      setOpen(false);
+    } else if (act.kind === "shell") {
+      setTab("shell");
+    } else if (act.kind === "theme") {
+      const isCurrentlyLight = document.documentElement.classList.contains("light");
+      const nextLight = !isCurrentlyLight;
+      document.documentElement.classList.toggle("light", nextLight);
+      localStorage.setItem("theme", nextLight ? "light" : "dark");
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute("content", nextLight ? "#f7f6f2" : "#050608");
+      setOpen(false);
+    } else if (act.kind === "email") {
+      navigator.clipboard?.writeText(SITE_CONFIG.email);
+      setCopiedEmail(true);
+      setTimeout(() => setCopiedEmail(false), 1800);
+    } else if (act.kind === "external" && act.target) {
+      window.open(act.target, "_blank", "noopener,noreferrer");
+      setOpen(false);
+    }
+  };
 
   const filteredActions = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -196,12 +221,49 @@ export default function CommandPalette() {
   useEffect(() => {
     if (!open) return;
     previousFocusRef.current = document.activeElement as HTMLElement | null;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    document.documentElement.setAttribute("data-scroll-lock", "true");
+
+    const preventBackdropScroll = (e: WheelEvent | TouchEvent) => {
+      const target = e.target;
+      if (target instanceof Element && target.closest("[data-scroll-region]")) {
+        return;
+      }
+      if (e.cancelable) e.preventDefault();
+    };
+    const backdropEl = backdropRef.current;
+    backdropEl?.addEventListener("wheel", preventBackdropScroll, { passive: false });
+    backdropEl?.addEventListener("touchmove", preventBackdropScroll, { passive: false });
 
     return () => {
-      document.body.style.overflow = prevOverflow;
-      previousFocusRef.current?.focus?.();
+      backdropEl?.removeEventListener("wheel", preventBackdropScroll);
+      backdropEl?.removeEventListener("touchmove", preventBackdropScroll);
+      document.documentElement.removeAttribute("data-scroll-lock");
+
+      const shouldSkipFocus = skipFocusRestoreRef.current;
+      skipFocusRestoreRef.current = false;
+      if (!shouldSkipFocus) {
+        previousFocusRef.current?.focus?.({ preventScroll: true });
+      }
+
+      const jumpHash = pendingJumpHashRef.current;
+      pendingJumpHashRef.current = null;
+      if (jumpHash) {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            const target = document.querySelector<HTMLElement>(jumpHash);
+            if (!target) return;
+            const activeLenis = lenisRef.current;
+            if (activeLenis) {
+              activeLenis.start();
+              activeLenis.scrollTo(target, { duration: 0.28 });
+            } else {
+              target.scrollIntoView({
+                behavior: reducedMotionRef.current ? "auto" : "smooth",
+              });
+            }
+          });
+        });
+      }
     };
   }, [open]);
 
@@ -237,7 +299,7 @@ export default function CommandPalette() {
       const target = filteredActions.at(selectedIdx);
       if (target) {
         e.preventDefault();
-        target.run();
+        executeAction(target);
       }
     }
   };
@@ -292,8 +354,9 @@ export default function CommandPalette() {
       )
     );
     if (focusables.length === 0) return;
-    const first = focusables[0];
-    const last = focusables[focusables.length - 1];
+    const first = focusables.at(0);
+    const last = focusables.at(-1);
+    if (!first || !last) return;
     if (e.shiftKey && document.activeElement === first) {
       e.preventDefault();
       last.focus();
@@ -303,25 +366,56 @@ export default function CommandPalette() {
     }
   };
 
-  if (!open) return null;
-
   const activeOptionId = filteredActions.at(selectedIdx)?.id
     ? `palette-opt-${filteredActions.at(selectedIdx)?.id}`
     : undefined;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 px-4 pt-[11vh] backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Command palette and interactive shell"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) setOpen(false);
-      }}
-      onKeyDown={handleDialogKeyDown}
-    >
-      <div ref={dialogRef} className="bezel-outer w-full max-w-2xl shadow-2xl">
-        <div className="bezel-inner p-0!">
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          ref={backdropRef}
+          key="command-palette-backdrop"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: reducedMotion ? 0.08 : 0.16, ease: "easeOut" }}
+          className="modal-scroll-contain fixed inset-0 z-[70] flex items-start justify-center overflow-hidden bg-black/70 px-4 pt-[11vh] backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Command palette and interactive shell"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setOpen(false);
+          }}
+          onKeyDown={handleDialogKeyDown}
+        >
+          <motion.div
+            ref={dialogRef}
+            initial={
+              reducedMotion
+                ? { opacity: 0 }
+                : { opacity: 0, scale: 0.95, y: 10, filter: "blur(3px)" }
+            }
+            animate={
+              reducedMotion
+                ? { opacity: 1 }
+                : { opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }
+            }
+            exit={
+              reducedMotion
+                ? { opacity: 0 }
+                : { opacity: 0, scale: 0.96, y: 6, filter: "blur(2px)" }
+            }
+            transition={{
+              type: "spring",
+              stiffness: 380,
+              damping: 32,
+              mass: 0.8,
+            }}
+            className="modal-scroll-contain w-full max-w-2xl shadow-2xl"
+          >
+            <div className="bezel-outer">
+              <div className="bezel-inner p-0!">
           {/* Header Mode Tabs */}
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
             <div className="flex items-center gap-2" role="tablist" aria-label="Palette mode">
@@ -387,7 +481,9 @@ export default function CommandPalette() {
               <div
                 role="listbox"
                 aria-label="Spotlight commands"
-                className="max-h-[340px] overflow-y-auto p-2"
+                data-lenis-prevent=""
+                data-scroll-region=""
+                className="modal-scroll-contain max-h-[340px] overflow-y-auto p-2"
               >
                 {filteredActions.length === 0 ? (
                   <p className="px-3 py-6 text-center font-mono text-xs text-muted-foreground">
@@ -402,7 +498,7 @@ export default function CommandPalette() {
                       aria-selected={idx === selectedIdx}
                       type="button"
                       onMouseEnter={() => setSelectedIdx(idx)}
-                      onClick={act.run}
+                      onClick={() => executeAction(act)}
                       className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors ${
                         idx === selectedIdx
                           ? "bg-muted text-foreground"
@@ -439,8 +535,11 @@ export default function CommandPalette() {
 
               <div
                 ref={shellBodyRef}
+                data-testid="shell-scroll-body"
+                data-lenis-prevent=""
+                data-scroll-region=""
                 onClick={() => shellRef.current?.focus()}
-                className="max-h-[320px] min-h-[250px] cursor-text overflow-y-auto p-4 font-mono text-xs"
+                className="modal-scroll-contain max-h-[320px] min-h-[250px] cursor-text overflow-y-auto p-4 font-mono text-xs"
               >
                 {shellHistory.map((item, idx) => (
                   <div key={idx} className="mb-2">
@@ -472,8 +571,11 @@ export default function CommandPalette() {
               </div>
             </div>
           )}
-        </div>
-      </div>
-    </div>
+            </div>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

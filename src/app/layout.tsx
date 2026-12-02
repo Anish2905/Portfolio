@@ -5,6 +5,7 @@ import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import CommandPalette from "@/components/ui/CommandPalette";
 import MotionProvider from "@/components/ui/MotionProvider";
+import SmoothScrollProvider from "@/components/providers/SmoothScrollProvider";
 import ShaderCanvas from "@/components/ui/ShaderCanvas";
 
 const instrumentSerif = Instrument_Serif({
@@ -90,28 +91,30 @@ export default function RootLayout({
         suppressHydrationWarning
       >
         <MotionProvider>
-          <a
-            href="#main-content"
-            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:border focus:border-accent focus:bg-card focus:px-4 focus:py-2 focus:font-mono focus:text-xs focus:font-semibold focus:text-foreground"
-          >
-            Skip to content
-          </a>
-          {/* Full-page fixed WebGL Iridescent Silk shader backdrop with ambient CSS fallback */}
-          <div
-            className="pointer-events-none fixed inset-0 z-0"
-            style={{
-              background:
-                "radial-gradient(circle at 80% 25%, hsl(var(--accent) / 0.14), transparent 52%)",
-            }}
-          >
-            <ShaderCanvas />
-          </div>
-          <Navbar />
-          <CommandPalette />
-          <main id="main-content" className="relative z-10">
-            {children}
-          </main>
-          <Footer />
+          <SmoothScrollProvider>
+            <a
+              href="#main-content"
+              className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:border focus:border-accent focus:bg-card focus:px-4 focus:py-2 focus:font-mono focus:text-xs focus:font-semibold focus:text-foreground"
+            >
+              Skip to content
+            </a>
+            {/* Full-page fixed WebGL Iridescent Silk shader backdrop with ambient CSS fallback */}
+            <div
+              className="pointer-events-none fixed inset-0 z-0"
+              style={{
+                background:
+                  "radial-gradient(circle at 80% 25%, hsl(var(--accent) / 0.14), transparent 52%)",
+              }}
+            >
+              <ShaderCanvas />
+            </div>
+            <Navbar />
+            <CommandPalette />
+            <main id="main-content" className="relative z-10">
+              {children}
+            </main>
+            <Footer />
+          </SmoothScrollProvider>
         </MotionProvider>
       </body>
     </html>

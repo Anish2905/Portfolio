@@ -1,15 +1,17 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { motion, useScroll, useSpring } from "framer-motion";
+import { AnimatePresence, motion, useScroll, useSpring } from "framer-motion";
 import { NAV_LINKS, SITE_CONFIG } from "@/lib/constants";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import { openCommandPalette } from "@/components/ui/CommandPalette";
+import { usePrefersReducedMotion } from "@/lib/useSiteEnvironment";
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeHref, setActiveHref] = useState<string>("");
+  const reducedMotion = usePrefersReducedMotion();
   const { scrollYProgress } = useScroll();
   const smoothProgress = useSpring(scrollYProgress, {
     stiffness: 220,
@@ -92,7 +94,11 @@ export default function Navbar() {
                   }`}
                 >
                   {isActive && (
-                    <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+                    <motion.span
+                      layoutId="navActiveDot"
+                      transition={{ type: "spring", stiffness: 360, damping: 28 }}
+                      className="h-1.5 w-1.5 rounded-full bg-accent"
+                    />
                   )}
                   <span>{link.label}</span>
                 </a>
@@ -191,43 +197,76 @@ export default function Navbar() {
         </nav>
 
         {/* Mobile Drawer + Backdrop Scrim */}
-        {mobileOpen && (
-          <>
-            <div
-              aria-hidden="true"
-              onClick={() => setMobileOpen(false)}
-              className="pointer-events-auto fixed inset-0 -z-10 bg-black/65 backdrop-blur-sm md:hidden"
-            />
-            <div className="pointer-events-auto mx-auto mt-3 max-w-md rounded-3xl border border-border bg-card p-5 shadow-2xl md:hidden">
-              <div className="flex flex-col gap-2.5">
-                {NAV_LINKS.map((link) => (
+        <AnimatePresence>
+          {mobileOpen && (
+            <>
+              <motion.div
+                key="mobile-backdrop"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: reducedMotion ? 0.05 : 0.16 }}
+                aria-hidden="true"
+                onClick={() => setMobileOpen(false)}
+                className="pointer-events-auto fixed inset-0 -z-10 bg-black/65 backdrop-blur-sm md:hidden"
+              />
+              <motion.div
+                key="mobile-drawer"
+                initial={
+                  reducedMotion
+                    ? { opacity: 0 }
+                    : { opacity: 0, y: -12, scale: 0.96 }
+                }
+                animate={
+                  reducedMotion
+                    ? { opacity: 1 }
+                    : { opacity: 1, y: 0, scale: 1 }
+                }
+                exit={
+                  reducedMotion
+                    ? { opacity: 0 }
+                    : { opacity: 0, y: -8, scale: 0.97 }
+                }
+                transition={{ duration: reducedMotion ? 0.05 : 0.18, ease: [0.23, 1, 0.32, 1] }}
+                className="pointer-events-auto mx-auto mt-3 max-w-md rounded-3xl border border-border bg-card p-5 shadow-2xl md:hidden"
+              >
+                <div className="flex flex-col gap-2.5">
+                  {NAV_LINKS.map((link, idx) => (
+                    <motion.a
+                      key={link.href}
+                      href={link.href}
+                      onClick={() => setMobileOpen(false)}
+                      initial={reducedMotion ? false : { opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{
+                        duration: 0.22,
+                        delay: reducedMotion ? 0 : idx * 0.035,
+                        ease: [0.23, 1, 0.32, 1],
+                      }}
+                      className={`flex min-h-[44px] items-center justify-between rounded-xl border px-4 py-2.5 text-sm font-medium ${
+                        activeHref === link.href
+                          ? "border-accent/60 bg-accent/10 text-accent"
+                          : "border-border bg-muted/45 text-foreground"
+                      }`}
+                    >
+                      <span>{link.label}</span>
+                      <span className="font-mono text-xs text-accent">{link.num}</span>
+                    </motion.a>
+                  ))}
                   <a
-                    key={link.href}
-                    href={link.href}
+                    href={SITE_CONFIG.resume}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     onClick={() => setMobileOpen(false)}
-                    className={`flex min-h-[44px] items-center justify-between rounded-xl border px-4 py-2.5 text-sm font-medium ${
-                      activeHref === link.href
-                        ? "border-accent/60 bg-accent/10 text-accent"
-                        : "border-border bg-muted/45 text-foreground"
-                    }`}
+                    className="btn-primary mt-1 min-h-[44px] w-full justify-center"
                   >
-                    <span>{link.label}</span>
-                    <span className="font-mono text-xs text-accent">{link.num}</span>
+                    Open Resume
                   </a>
-                ))}
-                <a
-                  href={SITE_CONFIG.resume}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => setMobileOpen(false)}
-                  className="btn-primary mt-1 min-h-[44px] w-full justify-center"
-                >
-                  Open Resume
-                </a>
-              </div>
-            </div>
-          </>
-        )}
+                </div>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
       </header>
     </>
   );

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { SITE_CONFIG } from "@/lib/constants";
+import { KineticHeading, MagneticButton } from "@/components/ui/KineticPrimitives";
 
 const ArrowRightIcon = () => (
   <svg
@@ -70,34 +71,36 @@ export default function Contact() {
               <div className="lg:col-span-7">
                 <span className="section-label">{"05 // Connect"}</span>
 
-                <h2 className="mt-2 font-heading text-4xl font-normal tracking-[-0.02em] text-foreground md:text-5xl">
+                <KineticHeading className="mt-2 font-heading text-4xl font-normal tracking-[-0.02em] text-foreground md:text-5xl">
                   Let&apos;s Build Something <em>Reliable.</em>
-                </h2>
+                </KineticHeading>
 
                 <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
                   Full-Stack Software Engineer shipping production Hospital EMR workflows and full-stack web systems — open to engineering conversations and impactful product teams.
                 </p>
 
                 <div className="mt-8 flex flex-wrap items-center gap-3.5">
-                  <a href={`mailto:${SITE_CONFIG.email}`} className="btn-machined min-h-[44px]">
-                    <span>Say Hello</span>
-                    <span className="btn-machined-orb">
-                      <svg
-                        className="h-3.5 w-3.5"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth={2.2}
-                        viewBox="0 0 24 24"
-                        aria-hidden="true"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M3 8l7.89 5.26a2 2 0 0 0 2.22 0L21 8M5 19h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2z"
-                        />
-                      </svg>
-                    </span>
-                  </a>
+                  <MagneticButton>
+                    <a href={`mailto:${SITE_CONFIG.email}`} className="btn-machined min-h-[44px]">
+                      <span>Say Hello</span>
+                      <span className="btn-machined-orb">
+                        <svg
+                          className="h-3.5 w-3.5"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth={2.2}
+                          viewBox="0 0 24 24"
+                          aria-hidden="true"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M3 8l7.89 5.26a2 2 0 0 0 2.22 0L21 8M5 19h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2z"
+                          />
+                        </svg>
+                      </span>
+                    </a>
+                  </MagneticButton>
 
                   <button
                     type="button"

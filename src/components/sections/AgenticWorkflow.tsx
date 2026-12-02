@@ -1,8 +1,29 @@
 "use client";
 
 import { useState, useRef } from "react";
+import dynamic from "next/dynamic";
 import { motion, AnimatePresence } from "framer-motion";
 import { AI_WORKFLOW_DATA } from "@/lib/constants";
+import { KineticHeading } from "@/components/ui/KineticPrimitives";
+import {
+  useIsLightMode,
+  usePrefersReducedMotion,
+} from "@/lib/useSiteEnvironment";
+
+const AgentGraphCanvas = dynamic(
+  () => import("@/components/three/AgentGraphCanvas"),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        aria-hidden="true"
+        className="flex h-[220px] w-full items-center justify-center sm:h-[250px]"
+      >
+        <div className="h-24 w-48 animate-pulse rounded-xl border border-accent/25 bg-accent/5" />
+      </div>
+    ),
+  }
+);
 
 const ArrowRightIcon = ({ className = "h-3.5 w-3.5" }: { className?: string }) => (
   <svg
@@ -20,6 +41,8 @@ const ArrowRightIcon = ({ className = "h-3.5 w-3.5" }: { className?: string }) =
 export default function AgenticWorkflow() {
   const [activeIdx, setActiveIdx] = useState(0);
   const panelRef = useRef<HTMLDivElement>(null);
+  const isLight = useIsLightMode();
+  const reducedMotion = usePrefersReducedMotion();
   const current = AI_WORKFLOW_DATA.at(activeIdx) ?? AI_WORKFLOW_DATA[0];
 
   const handleSelectPillar = (idx: number) => {
@@ -41,9 +64,9 @@ export default function AgenticWorkflow() {
         >
           <div>
             <span className="section-label">{"01 // Agentic Engineering"}</span>
-            <h2 className="font-heading text-4xl font-normal tracking-[-0.02em] text-foreground md:text-5xl">
+            <KineticHeading className="font-heading text-4xl font-normal tracking-[-0.02em] text-foreground md:text-5xl">
               AI Systems &amp; <em>Workflows.</em>
-            </h2>
+            </KineticHeading>
           </div>
           <p className="max-w-md text-sm text-muted-foreground">
             Building production software with modern coding agents, codebase knowledge graphs, reusable skills, and MCP integrations.
@@ -109,7 +132,7 @@ export default function AgenticWorkflow() {
             })}
           </div>
 
-          {/* Right Clean Summary Plate */}
+          {/* Right Live 3D Topology Visualizer + Clean Summary Plate */}
           <div
             ref={panelRef}
             id="ai-pillar-panel"
@@ -117,9 +140,26 @@ export default function AgenticWorkflow() {
             aria-labelledby={`ai-tab-${current.id}`}
             className="min-w-0 lg:col-span-7"
           >
-            <div className="arch-canvas relative p-7 sm:p-9">
-              <span aria-hidden="true" className="pointer-events-none absolute left-4 top-3 font-mono text-xs text-muted-foreground/40">+</span>
-              <span aria-hidden="true" className="pointer-events-none absolute right-4 top-3 font-mono text-xs text-muted-foreground/40">+</span>
+            <div className="arch-canvas relative overflow-hidden">
+              <div className="relative border-b border-border bg-muted/20">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 px-6 py-2.5 font-mono text-[10px] uppercase tracking-wider">
+                  <span className="text-accent">
+                    {`TOPOLOGY // ${current.headlineMetric}`}
+                  </span>
+                  <span className="text-muted-foreground">
+                    24 Nodes · 32 Signal Edges
+                  </span>
+                </div>
+                <AgentGraphCanvas
+                  activePillarId={current.id}
+                  isLight={isLight}
+                  reducedMotion={reducedMotion}
+                />
+              </div>
+
+              <div className="relative p-7 sm:p-8">
+                <span aria-hidden="true" className="pointer-events-none absolute left-4 top-3 font-mono text-xs text-muted-foreground/40">+</span>
+                <span aria-hidden="true" className="pointer-events-none absolute right-4 top-3 font-mono text-xs text-muted-foreground/40">+</span>
 
               <AnimatePresence mode="wait">
                 <motion.div
@@ -175,6 +215,7 @@ export default function AgenticWorkflow() {
                   </div>
                 </motion.div>
               </AnimatePresence>
+              </div>
             </div>
           </div>
         </div>

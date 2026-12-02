@@ -1,6 +1,11 @@
 "use client";
 
+import { MouseEvent as ReactMouseEvent, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { KineticHeading } from "@/components/ui/KineticPrimitives";
+import { usePrefersReducedMotion } from "@/lib/useSiteEnvironment";
 import {
   CERTIFICATIONS,
   EDUCATION_DATA,
@@ -8,36 +13,80 @@ import {
   HONORS_DATA,
 } from "@/lib/constants";
 
+gsap.registerPlugin(ScrollTrigger);
+
 export default function Experience() {
+  const timelineRef = useRef<HTMLDivElement>(null);
+  const spineRef = useRef<HTMLSpanElement>(null);
+  const reducedMotion = usePrefersReducedMotion();
+
+  useEffect(() => {
+    const timeline = timelineRef.current;
+    const spine = spineRef.current;
+    if (!timeline || !spine || reducedMotion) return;
+
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        spine,
+        { scaleY: 0 },
+        {
+          scaleY: 1,
+          ease: "none",
+          scrollTrigger: {
+            trigger: timeline,
+            start: "top 75%",
+            end: "bottom 55%",
+            scrub: 0.7,
+          },
+        }
+      );
+    }, timelineRef);
+
+    return () => ctx.revert();
+  }, [reducedMotion]);
+
+  const handleCardMove = (e: ReactMouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    e.currentTarget.style.setProperty("--mx", `${x.toFixed(1)}%`);
+    e.currentTarget.style.setProperty("--my", `${y.toFixed(1)}%`);
+  };
+
   return (
     <section id="experience" className="relative overflow-hidden py-24">
       <div className="mx-auto max-w-6xl px-6">
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5, ease: [0.32, 0.72, 0, 1] }}
-          className="mb-12 flex flex-col justify-between gap-4 md:flex-row md:items-end"
-        >
+        <div className="mb-12 flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
             <span className="section-label">{"03 // Experience & Honors"}</span>
-            <h2 className="font-heading text-4xl font-normal tracking-[-0.02em] text-foreground md:text-5xl">
+            <KineticHeading className="font-heading text-4xl font-normal tracking-[-0.02em] text-foreground md:text-5xl">
               Career <em>Timeline.</em>
-            </h2>
+            </KineticHeading>
           </div>
           <p className="max-w-md text-sm text-muted-foreground">
             From healthcare RCM SQL auditing to owning multi-tenant EMR modules and CI/CD pipelines.
           </p>
-        </motion.div>
+        </div>
 
-        {/* Open Scannable Timeline (All Roles Visible & Searchable) */}
-        <div className="space-y-6 border-l border-border pl-5 sm:pl-7">
+        {/* Open Scannable Timeline with Scrubbed Luminous Spine */}
+        <div
+          ref={timelineRef}
+          className="relative space-y-6 border-l border-border pl-5 sm:pl-7"
+        >
+          <span
+            ref={spineRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 bottom-0 -left-[1px] w-[2px] origin-top rounded-full bg-gradient-to-b from-accent via-accent to-accent/30"
+            style={reducedMotion ? { transform: "scaleY(1)" } : { transform: "scaleY(0)" }}
+          />
+
           {EXPERIENCE_DATA.map((job, idx) => {
             const isCurrent = job.period.toLowerCase().includes("present");
             return (
               <motion.article
                 key={`${job.company}-${job.title}`}
-                initial={{ opacity: 0, y: 14 }}
+                initial={reducedMotion ? false : { opacity: 0, y: 14 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.45, delay: Math.min(idx * 0.05, 0.15) }}
@@ -45,13 +94,16 @@ export default function Experience() {
               >
                 <span
                   aria-hidden="true"
-                  className={`absolute -left-[25px] top-7 h-2.5 w-2.5 rounded-full border-2 sm:-left-[33px] ${
+                  className={`absolute -left-[25px] top-7 z-10 h-2.5 w-2.5 rounded-full border-2 sm:-left-[33px] ${
                     isCurrent
                       ? "border-accent bg-accent shadow-[0_0_10px_hsl(var(--accent))]"
-                      : "border-muted-foreground bg-background"
+                      : "border-accent/70 bg-background"
                   }`}
                 />
-                <div className="arch-canvas specular-surface p-6 sm:p-8">
+                <div
+                  onMouseMove={handleCardMove}
+                  className="arch-canvas specular-surface p-6 sm:p-8"
+                >
                   <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
                     <div className="lg:col-span-4 lg:border-r lg:border-border lg:pr-6">
                       <div className="flex flex-wrap items-center justify-between gap-2">

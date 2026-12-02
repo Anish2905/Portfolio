@@ -79,7 +79,20 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 6rem;
+  scroll-padding-top: 4.75rem;
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-stopped {
+  overflow: clip;
 }
 
 body {
@@ -131,8 +144,7 @@ h3, h4, h5, h6 {
   background-color: hsl(var(--shell) / 0.88);
   border: 1px solid hsl(var(--border));
   transform: perspective(1200px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-  transition: border-color 0.35s cubic-bezier(0.32, 0.72, 0, 1),
-    transform 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+  transition: border-color 0.35s cubic-bezier(0.32, 0.72, 0, 1);
   will-change: transform;
 }
 
@@ -253,6 +265,56 @@ h3, h4, h5, h6 {
   display: flex;
   flex-direction: column;
   height: 100%;
+}
+
+/* Holographic specular rim sheen for featured cards */
+@media (hover: hover) and (pointer: fine) {
+  .holographic-foil::after,
+  .bezel-inner.holographic-foil::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    pointer-events: none;
+    border-radius: inherit;
+    background: radial-gradient(
+      340px circle at var(--mx, 50%) var(--my, 20%),
+      rgba(23, 212, 184, 0.14),
+      rgba(56, 189, 248, 0.08) 38%,
+      transparent 66%
+    );
+    opacity: 0;
+    transition: opacity 0.28s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  .holographic-foil:hover::after,
+  .bezel-outer:hover .bezel-inner.holographic-foil::after {
+    opacity: 1;
+  }
+
+  .light .holographic-foil::after,
+  .light .bezel-inner.holographic-foil::after {
+    background: radial-gradient(
+      340px circle at var(--mx, 50%) var(--my, 20%),
+      rgba(13, 122, 108, 0.1),
+      rgba(37, 99, 235, 0.06) 38%,
+      transparent 66%
+    );
+  }
+}
+
+.modal-scroll-contain {
+  overscroll-behavior: contain;
+}
+
+/* Pinned horizontal cinema track helpers (desktop only via GSAP matchMedia) */
+.projects-cinema-viewport {
+  overflow-x: clip;
+}
+
+.projects-cinema-track {
+  will-change: transform;
 }
 
 /* ===== FLOATING FLUID GLASS ISLAND ===== */
@@ -397,7 +459,12 @@ h3, h4, h5, h6 {
   background: hsl(var(--accent));
   box-shadow: 0 0 10px hsl(var(--accent));
   border-radius: 50%;
-  animation: pulse-led 2.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .status-dot::before {
+    animation: pulse-led 2.2s ease-in-out infinite;
+  }
 }
 
 @keyframes pulse-led {
@@ -471,20 +538,11 @@ h3, h4, h5, h6 {
     scroll-behavior: auto;
   }
 
-  .status-dot::before {
-    animation: none;
-  }
-
   .bezel-outer,
   .bezel-inner::after,
-  .arch-canvas,
-  .glass-surface,
-  .btn-machined,
-  .btn-machined-orb,
-  .btn-primary,
-  .btn-outline,
-  .social-icon {
-    transition: none;
+  .btn-machined-orb {
+    transition-property: border-color, opacity;
+    transition-duration: 180ms;
   }
 }
 

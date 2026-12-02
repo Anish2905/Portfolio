@@ -3,6 +3,7 @@
 import { MouseEvent as ReactMouseEvent } from "react";
 import { motion } from "framer-motion";
 import { SKILLS_DATA } from "@/lib/constants";
+import { KineticHeading } from "@/components/ui/KineticPrimitives";
 
 const PRIMARY_GROUPS = [
   {
@@ -67,9 +68,9 @@ export default function Skills() {
         >
           <div>
             <span className="section-label">{"02 // Production Stack"}</span>
-            <h2 className="font-heading text-4xl font-normal tracking-[-0.02em] text-foreground md:text-5xl">
+            <KineticHeading className="font-heading text-4xl font-normal tracking-[-0.02em] text-foreground md:text-5xl">
               Production <em>Toolkit.</em>
-            </h2>
+            </KineticHeading>
           </div>
           <p className="max-w-md text-sm text-muted-foreground">
             Unified engineering matrix spanning frontend, backend, relational stores, CI/CD, and AI developer harnesses.

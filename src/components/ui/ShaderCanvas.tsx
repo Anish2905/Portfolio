@@ -123,38 +123,11 @@ export default function ShaderCanvas({ className = "" }: ShaderCanvasProps) {
     let isLight = document.documentElement.classList.contains("light");
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    const handleResize = () => {
-      const parent = canvas.parentElement;
-      if (!parent) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      canvas.width = Math.max(1, Math.floor(parent.clientWidth * dpr));
-      canvas.height = Math.max(1, Math.floor(parent.clientHeight * dpr));
-      gl.viewport(0, 0, canvas.width, canvas.height);
-    };
-
-    const handlePointerMove = (e: MouseEvent) => {
-      if (window.innerWidth <= 0 || window.innerHeight <= 0) return;
-      targetX = Math.max(0, Math.min(1, e.clientX / window.innerWidth));
-      targetY = Math.max(0, Math.min(1, 1 - e.clientY / window.innerHeight));
-    };
-
-    const observer = new MutationObserver(() => {
-      isLight = document.documentElement.classList.contains("light");
-    });
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["class"],
-    });
-
-    handleResize();
-    window.addEventListener("resize", handleResize);
-    window.addEventListener("mousemove", handlePointerMove, { passive: true });
-
     let rafId = 0;
     let contextLost = false;
     const render = (now: number) => {
+      rafId = 0;
       if (document.hidden || contextLost) {
-        rafId = 0;
         return;
       }
 
@@ -178,6 +151,41 @@ export default function ShaderCanvas({ className = "" }: ShaderCanvasProps) {
         rafId = requestAnimationFrame(render);
       }
     };
+
+    const scheduleRedraw = () => {
+      if (!document.hidden && !contextLost && rafId === 0) {
+        rafId = requestAnimationFrame(render);
+      }
+    };
+
+    const handleResize = () => {
+      const parent = canvas.parentElement;
+      if (!parent) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      canvas.width = Math.max(1, Math.floor(parent.clientWidth * dpr));
+      canvas.height = Math.max(1, Math.floor(parent.clientHeight * dpr));
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      if (reducedMotion) scheduleRedraw();
+    };
+
+    const handlePointerMove = (e: MouseEvent) => {
+      if (window.innerWidth <= 0 || window.innerHeight <= 0) return;
+      targetX = Math.max(0, Math.min(1, e.clientX / window.innerWidth));
+      targetY = Math.max(0, Math.min(1, 1 - e.clientY / window.innerHeight));
+    };
+
+    const observer = new MutationObserver(() => {
+      isLight = document.documentElement.classList.contains("light");
+      if (reducedMotion) scheduleRedraw();
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+
+    handleResize();
+    window.addEventListener("resize", handleResize);
+    window.addEventListener("mousemove", handlePointerMove, { passive: true });
 
     const handleVisibility = () => {
       if (document.hidden) {
@@ -228,6 +236,7 @@ export default function ShaderCanvas({ className = "" }: ShaderCanvasProps) {
   return (
     <canvas
       ref={canvasRef}
+      data-testid="backdrop-shader-canvas"
       aria-hidden="true"
       className={`pointer-events-none block h-full w-full ${className}`}
     />
