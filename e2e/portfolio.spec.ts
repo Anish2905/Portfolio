@@ -6,7 +6,7 @@ test.describe("Portfolio E2E Tests", () => {
     await page.waitForTimeout(450);
   });
 
-  test("should load the hero with single main landmark, WebGL shader, 3D prism stage, and primary CTAs", async ({
+  test("should load the hero with single main landmark, WebGL shader, kinetic glyph matrix, and primary CTAs", async ({
     page,
   }) => {
     const errors: string[] = [];
@@ -22,21 +22,35 @@ test.describe("Portfolio E2E Tests", () => {
       "Software Developer @ HLTHTek Optimus"
     );
     await expect(page.getByTestId("backdrop-shader-canvas")).toBeVisible();
-    const prismRegion = page.getByRole("region", {
-      name: "Interactive 3D mechanical systems prism",
+    const matrixRegion = page.getByRole("region", {
+      name: "Interactive kinetic glyph matrix field",
     });
-    await expect(prismRegion).toBeVisible();
-    await expect(page.getByTestId("hero-prism-canvas").locator("canvas")).toBeVisible();
+    await expect(matrixRegion).toBeVisible();
+
+    const matrixCanvas = page.getByTestId("hero-prism-canvas").locator("canvas");
+    await expect(matrixCanvas).toBeVisible();
+    const hasPaintedGlyphs = await matrixCanvas.evaluate((el) => {
+      const c = el as HTMLCanvasElement;
+      if (c.width <= 0 || c.height <= 0) return false;
+      const ctx = c.getContext("2d");
+      if (!ctx) return false;
+      const sample = ctx.getImageData(0, 0, Math.min(200, c.width), Math.min(200, c.height)).data;
+      for (let i = 3; i < sample.length; i += 4) {
+        if ((sample.at(i) ?? 0) > 0) return true;
+      }
+      return false;
+    });
+    expect(hasPaintedGlyphs).toBe(true);
+
+    const box = await matrixRegion.boundingBox();
+    expect(box).not.toBeNull();
+    if (box) {
+      await page.mouse.move(box.x + box.width * 0.45, box.y + box.height * 0.5);
+      await page.mouse.click(box.x + box.width * 0.45, box.y + box.height * 0.5);
+    }
+
     await expect(page.locator('a[href="#projects"]').first()).toBeVisible();
     await expect(page.locator('a[href="#contact"]').first()).toBeVisible();
-
-    // Runtime WebGL context loss should gracefully degrade to the vector prism fallback
-    await page
-      .getByTestId("hero-prism-canvas")
-      .locator("canvas")
-      .dispatchEvent("webglcontextlost");
-    await expect(prismRegion.locator("svg")).toBeVisible();
-    await expect(page.getByTestId("hero-prism-canvas")).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 
@@ -206,7 +220,9 @@ test.describe("Portfolio E2E Tests", () => {
 
     await projects.getByRole("button", { name: /Shuffle Deck/i }).click();
     await expect(projects.getByText(/Playable Deck \/\/ 2 of 3/i)).toBeVisible();
-    await expect(projects.getByText("Never Have I Ever")).toBeVisible();
+    await expect(
+      projects.getByTestId("sochi-draggable-card").getByText("Never Have I Ever", { exact: true })
+    ).toBeVisible();
     await page.waitForTimeout(340);
 
     // Drag-flicking Sochi deck card horizontally should transition to the next card

@@ -13,7 +13,7 @@ const VERTEX_SHADER = `
   }
 `;
 
-// S5: Iridescent Ferrofluid Silk — full-page scroll-coupled thin-film waves
+// S1: Singularity Lens & Caustic Rings — full-page scroll-coupled gravitational lensing
 const FRAGMENT_SHADER = `
   precision highp float;
   uniform vec2 u_res;
@@ -24,38 +24,52 @@ const FRAGMENT_SHADER = `
 
   void main() {
     vec2 uv = (gl_FragCoord.xy - 0.5 * u_res) / min(u_res.x, u_res.y);
-    vec2 p = uv * 1.85 + (u_mouse - 0.5) * 0.45;
-    float t = u_time * 0.34;
+    vec2 mouseUv = (u_mouse - 0.5) * vec2(u_res.x / min(u_res.x, u_res.y), u_res.y / min(u_res.x, u_res.y));
+    float t = u_time;
 
-    // Scroll-coupled harmonic domain folding across the whole page
-    for (int i = 1; i <= 4; i++) {
-      float fi = float(i);
-      p.x += 0.34 / fi * sin(fi * 2.15 * p.y + t + 0.3 * fi + u_scroll * 2.2);
-      p.y += 0.34 / fi * cos(fi * 1.95 * p.x + t * 0.8 + 0.5 * fi - u_scroll * 1.6);
+    vec3 bgDark = vec3(0.016, 0.02, 0.029);
+    vec3 bgLight = vec3(0.972, 0.967, 0.95);
+    vec3 col = u_light > 0.5 ? bgLight : bgDark;
+
+    vec3 teal = u_light > 0.5 ? vec3(0.05, 0.48, 0.43) : vec3(0.09, 0.83, 0.72);
+    vec3 cobalt = u_light > 0.5 ? vec3(0.14, 0.39, 0.84) : vec3(0.22, 0.58, 0.98);
+    vec3 amber = u_light > 0.5 ? vec3(0.82, 0.44, 0.08) : vec3(0.96, 0.58, 0.16);
+
+    float rightBias = 0.35 + 0.65 * smoothstep(-0.6, 0.65, uv.x);
+    float scrollCalm = mix(1.0, 0.52, smoothstep(0.08, 0.36, u_scroll));
+
+    vec3 scrollAccent = mix(teal, cobalt, smoothstep(0.15, 0.6, u_scroll));
+    scrollAccent = mix(scrollAccent, amber, smoothstep(0.65, 1.0, u_scroll));
+
+    vec2 anchor = mix(vec2(0.32, 0.04), vec2(0.0, -0.05), smoothstep(0.0, 0.7, u_scroll)) + mouseUv * 0.22;
+    vec2 d = uv - anchor;
+    float r = length(d) + 0.0001;
+    float angle = atan(d.y, d.x);
+
+    // Relativistic deflection warp on coordinate lattice
+    float schwarzschild = 0.16 / (r * r + 0.055);
+    vec2 warped = uv + normalize(d) * (-schwarzschild * 0.11);
+    vec2 grid = abs(fract(warped * 9.0) - 0.5);
+    float line = smoothstep(0.032, 0.0, min(grid.x, grid.y));
+
+    // Photon ring + spiral caustic filaments
+    float ring = exp(-pow((r - 0.34) * 10.5, 2.0));
+    float outerHalo = exp(-pow((r - 0.46) * 5.2, 2.0));
+    float swirl = pow(0.5 + 0.5 * sin(angle * 3.0 - t * 0.9 + 5.2 / (r + 0.22) + u_scroll * 4.0), 4.0);
+    float coreShadow = smoothstep(0.11, 0.24, r);
+
+    vec3 photonCol = mix(scrollAccent, cobalt, 0.35 + 0.35 * sin(angle * 2.0 + t * 0.5));
+    float energy =
+      (ring * (0.65 + 0.75 * swirl) +
+        outerHalo * 0.38 * swirl +
+        line * (0.08 + 0.18 * ring + 0.08 * rightBias)) *
+      coreShadow *
+      scrollCalm;
+
+    col = mix(col, photonCol, clamp(energy * (u_light > 0.5 ? 0.45 : 0.84), 0.0, 0.94));
+    if (u_light <= 0.5) {
+      col += photonCol * ring * 0.2 * scrollCalm;
     }
-
-    float ridge = pow(0.5 + 0.5 * sin(p.x * 2.85 + p.y * 2.15), 5.2);
-
-    // Chapter colorway shift across scroll + thin-film spectral iridescence
-    vec3 teal = vec3(0.14, 0.84, 0.74);
-    vec3 amber = vec3(0.96, 0.56, 0.16);
-    vec3 cobalt = vec3(0.24, 0.58, 0.98);
-    vec3 acc = mix(teal, amber, smoothstep(0.15, 0.55, u_scroll));
-    acc = mix(acc, cobalt, smoothstep(0.55, 0.95, u_scroll));
-
-    vec3 irid = 0.5 + 0.5 * cos(6.28318 * (ridge * 0.65 + u_scroll * 0.35 + vec3(0.0, 0.25, 0.52)));
-    vec3 silkColor = mix(acc, irid, 0.38);
-
-    // Sharp satin ribbons against pure deep obsidian / crisp alabaster (zero haze)
-    float rightBias = 0.32 + 0.68 * smoothstep(-0.55, 0.65, uv.x);
-    float scrollCalm = mix(0.95, 0.48, smoothstep(0.06, 0.32, u_scroll));
-
-    vec3 bgDark = vec3(0.015, 0.018, 0.026);
-    vec3 bgLight = vec3(0.972, 0.968, 0.952);
-
-    vec3 col = u_light > 0.5
-      ? mix(bgLight, silkColor * 0.82, ridge * (0.14 + 0.22 * rightBias) * scrollCalm)
-      : mix(bgDark, silkColor * 0.85, ridge * (0.28 + 0.62 * rightBias) * scrollCalm);
 
     gl_FragColor = vec4(col, 1.0);
   }
@@ -141,7 +155,7 @@ export default function ShaderCanvas({ className = "" }: ShaderCanvasProps) {
       const scrollRatio = Math.min(1, Math.max(0, window.scrollY / maxScroll));
 
       gl.uniform2f(uRes, canvas.width, canvas.height);
-      gl.uniform1f(uTime, reducedMotion ? 0 : now * 0.001);
+      gl.uniform1f(uTime, reducedMotion ? 2.4 : now * 0.001);
       gl.uniform2f(uMouse, curX, curY);
       gl.uniform1f(uScroll, scrollRatio);
       gl.uniform1f(uLight, isLight ? 1.0 : 0.0);

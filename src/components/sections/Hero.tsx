@@ -143,7 +143,7 @@ export default function Hero() {
             </div>
           </div>
 
-          {/* Right Interactive 3D Mechanical Prism + Streamlined Telemetry HUD */}
+          {/* Right Interactive Kinetic Glyph Matrix + Streamlined Telemetry HUD */}
           <div className="min-w-0 lg:col-span-5">
             <div className="glass-surface specular-surface overflow-hidden">
               <HeroPrismCanvas
